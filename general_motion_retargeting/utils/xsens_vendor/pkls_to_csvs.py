@@ -48,7 +48,7 @@ class pkl_load_and_csv_save:
                 row = result[idx, :]
                 writer.writerow(row)
 
-        print(f"数据已写入 {csv_file}")
+        print(f"Data written to {csv_file}")
         return True
 
 
@@ -65,13 +65,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--retargeting_data_folder",
-        help="文件夹路径，包含要转换的.pkl文件。",
+        help="Path to the folder containing .pkl files to convert.",
         default="",
         type=str,
     )
     parser.add_argument(
         "--csv_folder",
-        help="输出文件夹路径，用于保存转换后的.csv文件。",
+        help="Path to the output folder for converted .csv files.",
         default="",
         type=str,
     )
@@ -79,10 +79,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if not args.retargeting_data_folder or not args.csv_folder:
-        raise ValueError("必须指定 --retargeting_data_folder 和 --csv_folder 参数。")
+        raise ValueError("Both --retargeting_data_folder and --csv_folder must be specified.")
 
-    print(f"总CPU数量: {mp.cpu_count()}")
-    print(f"使用 {args.num_cpus} 个CPU。")
+    print(f"Total CPU count: {mp.cpu_count()}")
+    print(f"Using {args.num_cpus} CPUs.")
 
     # Collect all .pkl file paths
     pkl_paths = []
@@ -92,9 +92,9 @@ if __name__ == "__main__":
                 pkl_paths.append(os.path.join(root, file))
 
     if not pkl_paths:
-        print("输入文件夹中未找到任何.pkl文件。")
+        print("No .pkl files found in the input folder.")
     else:
-        print(f"找到 {len(pkl_paths)} 个.pkl文件，开始转换...")
+        print(f"Found {len(pkl_paths)} .pkl files; starting conversion...")
 
         # Process using multiprocessing
         with mp.Pool(args.num_cpus) as pool:
@@ -103,4 +103,4 @@ if __name__ == "__main__":
                 pkl_paths
             )
 
-        print("所有.pkl文件已转换为.csv文件。")
+        print("All .pkl files have been converted to .csv files.")

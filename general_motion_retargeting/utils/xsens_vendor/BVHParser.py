@@ -395,7 +395,7 @@ class BVHParser:
             or displacements.shape[1] != 3
             or quaternions.shape[0] != displacements.shape[0]
         ):
-            raise ValueError("输入数组必须是 n x 4 的四元数和 n x 3 的位移")
+            raise ValueError("Input arrays must contain n x 4 quaternions and n x 3 displacements")
 
         # Get and normalize the first quaternion
         q1 = quaternions[0] / np.linalg.norm(quaternions[0])
@@ -435,7 +435,7 @@ class BVHParser:
         # Ensure that the input is an n x 4 NumPy array
         quaternions = np.array(quaternions, dtype=np.float32)
         if quaternions.shape[1] != 4:
-            raise ValueError("输入数组必须是 n x 4 的形状")
+            raise ValueError("The input array must have shape n x 4")
 
         # Get and normalize the first quaternion
         q1 = quaternions[0] / np.linalg.norm(quaternions[0])
