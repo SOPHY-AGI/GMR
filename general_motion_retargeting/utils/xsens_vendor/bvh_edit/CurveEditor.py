@@ -76,9 +76,9 @@ class OffsetManager:
                     data = json.load(f)
                 return data
             except (json.JSONDecodeError, IOError) as e:
-                print(f"加载 JSON 时出错: {e}. 初始化为全 0。")
+                print(f"Error loading JSON: {e}. Initializing all offsets to zero.")
         else:
-            print(f"路径 {path} 不存在. 初始化为全 0。")
+            print(f"Path {path} does not exist. Initializing all offsets to zero.")
         return {}  # Return an empty dictionary; the window will fill it with zeros
 
     def save_offsets(self, offsets, path):
@@ -86,9 +86,9 @@ class OffsetManager:
         try:
             with open(path, "w") as f:
                 json.dump(offsets, f, indent=4)
-            print(f"Offset 已保存至 {path}。")
+            print(f"Offsets saved to {path}.")
         except IOError as e:
-            print(f"保存 JSON 时出错: {e}。")
+            print(f"Error saving JSON: {e}.")
 
     def parse_to_window_format(self, joint_names, offsets_dict):
         """Parse JSON into the window offset dictionary format {(joint_idx, channel_idx): offset}."""
@@ -177,7 +177,7 @@ class CurveEditorWindow(QMainWindow):
 
         # Add the path selection UI
         self.path_edit = QLineEdit(self.offset_manager.default_path)
-        self.path_edit.setToolTip("编辑或选择 JSON 文件路径")
+        self.path_edit.setToolTip("Edit or select a JSON file path")
         control_layout.addWidget(QLabel("JSON Path:"), 2, 0)
         control_layout.addWidget(self.path_edit, 2, 1, 1, 2)
 
@@ -236,7 +236,7 @@ class CurveEditorWindow(QMainWindow):
         """Open the file selection dialog and update the path field."""
         file_path, _ = QFileDialog.getSaveFileName(
             self,
-            "选择或创建 JSON 文件",
+            "Select or create a JSON file",
             self.path_edit.text(),
             "JSON files (*.json);;All files (*)",
         )
@@ -248,7 +248,7 @@ class CurveEditorWindow(QMainWindow):
         """Apply and preview: save offsets to the specified path and run preview logic (extensible to MuJoCo)."""
         save_path = self.path_edit.text()
         if not save_path:
-            print("路径为空，无法保存。")
+            print("Cannot save: the path is empty.")
             return
         save_data = self.offset_manager.format_for_save(self.offsets, self.joint_names)
         self.offset_manager.save_offsets(save_data, save_path)

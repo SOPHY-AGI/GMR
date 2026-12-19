@@ -45,7 +45,7 @@ class pkl_load_and_csv_save:
                 row = result[idx, :]
                 writer.writerow(row)
 
-        print(f"数据已写入 {csv_file}")
+        print(f"Data written to {csv_file}")
         return True
     
 class mujoco_displayanimanim(pkl_load_and_csv_save):
@@ -71,7 +71,7 @@ class mujoco_displayanimanim(pkl_load_and_csv_save):
         quaternions = np.array(quaternions, dtype=float)
         displacements = np.array(displacements, dtype=float)
         if quaternions.shape[1] != 4 or displacements.shape[1] != 3 or quaternions.shape[0] != displacements.shape[0]:
-            raise ValueError("输入数组必须是 n x 4 的四元数和 n x 3 的位移")
+            raise ValueError("Input arrays must contain n x 4 quaternions and n x 3 displacements")
 
         # Get and normalize the first quaternion
         q1 = quaternions[0] / np.linalg.norm(quaternions[0])
@@ -107,7 +107,7 @@ class mujoco_displayanimanim(pkl_load_and_csv_save):
         # Ensure that the input is an n x 4 NumPy array
         quaternions = np.array(quaternions, dtype=np.float32)
         if quaternions.shape[1] != 4:
-            raise ValueError("输入数组必须是 n x 4 的形状")
+            raise ValueError("The input array must have shape n x 4")
 
         # Get and normalize the first quaternion
         q1 = quaternions[0] / np.linalg.norm(quaternions[0])
