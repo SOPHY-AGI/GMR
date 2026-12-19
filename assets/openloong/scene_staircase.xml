@@ -13,7 +13,7 @@
              markrgb="0.8 0.8 0.8" width="300" height="300"/>
     <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
     <texture name="block" type="2d" file="asset/block.png"/>
-    <material name="block" texture="block" reflectance="0"/>  <!-- 设置摩擦力 -->
+    <material name="block" texture="block" reflectance="0"/>  <!-- Set friction -->
   </asset>
 
   <worldbody>

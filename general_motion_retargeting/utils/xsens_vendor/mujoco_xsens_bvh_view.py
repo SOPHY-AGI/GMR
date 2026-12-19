@@ -16,7 +16,7 @@ class mujoco_displayanimanim:
         self.global_data = quat_fk(self.anim.quats, self.anim.pos, self.anim.parents)
 
     def _init_xml_data(self, save_flag=True):
-        # 生成 MuJoCo XML
+        # Generate MuJoCo XML
         self.xml_content = self.parser.generate_mujoco_xml(frame_0=self.anim.pos[0, 0])
         # print(xml_content)
         xml_file_name = "human_skeleton.xml"
@@ -39,7 +39,7 @@ class mujoco_displayanimanim:
         joint_name=None,
         orientation_correction=Rotation.from_euler("xyz", [0, 0, 0]),
     ):
-        # 添加X轴箭头（红色）
+        # Add the X-axis arrow (red)
         i = self.viewer.user_scn.ngeom
         from_pos = np.array(position + position_offset, dtype=np.float64).reshape(-1, 1)
         if rotation_matrix is not None:
@@ -49,11 +49,11 @@ class mujoco_displayanimanim:
         else:
             rotation_matrix = (
                 np.eye(3).flatten().astype(np.float64).reshape(-1, 1)
-            )  # 默认单位矩阵
+            )  # Default identity matrix
         rgba_list = [
-            np.array([1.0, 0.0, 0.0, 1.0], dtype=np.float32).reshape(-1, 1),  # 红色
-            np.array([0.0, 1.0, 0.0, 1.0], dtype=np.float32).reshape(-1, 1),  # 绿色
-            np.array([0.0, 0.0, 1.0, 1.0], dtype=np.float32).reshape(-1, 1),  # 蓝色
+            np.array([1.0, 0.0, 0.0, 1.0], dtype=np.float32).reshape(-1, 1),  # Red
+            np.array([0.0, 1.0, 0.0, 1.0], dtype=np.float32).reshape(-1, 1),  # Green
+            np.array([0.0, 0.0, 1.0, 1.0], dtype=np.float32).reshape(-1, 1),  # Blue
         ]
         for axis_idx in range(3):
             geom = self.viewer.user_scn.geoms[self.viewer.user_scn.ngeom]
@@ -95,7 +95,7 @@ class mujoco_displayanimanim:
     def animate_bvh(self, scale=None):
         scale = self.scale if scale is None else 0.01
         print("animate scale:", scale)
-        # 动画播放
+        # Animation playback
         frames_len = len(self.parser.frames)
         frame_time = self.parser.frame_time
         with mujoco.viewer.launch_passive(
@@ -152,11 +152,11 @@ class mujoco_displayanimanim:
                 # self.set_camera()
                 self.renderer.update_scene(
                     self.data,
-                    camera=self.viewer.cam,  # 使用查看器的相机视图
-                    scene_option=self.viewer.opt,  # 使用查看器的渲染选项
+                    camera=self.viewer.cam,  # Use the viewer's camera
+                    scene_option=self.viewer.opt,  # Use the viewer's rendering options
                 )
 
-                # 捕获图像：返回 (height, width, 3) 的 uint8 NumPy 数组 (RGB)
+                # Capture the image: returns a (height, width, 3) uint8 NumPy array (RGB)
                 img = self.renderer.render()
                 self.video_recorder(img)
                 self.viewer.sync()
@@ -217,7 +217,7 @@ if __name__ == "__main__":
     import sys
 
     app = QApplication(sys.argv)
-    window = parser.bias_edit(rotations, positions)  # 假设rotations/positions预计算
+    window = parser.bias_edit(rotations, positions)  # Assume rotations/positions are precomputed
     window.show()
     sys.exit(app.exec())
     # d = mujoco_displayanimanim(bvh_file_name, scale)

@@ -60,70 +60,70 @@ class mujoco_displayanimanim(pkl_load_and_csv_save):
 
     def compensate_displacements(self,quaternions, displacements):
         """
-        计算第一个四元数的 z 轴转角，并对所有位移值应用补偿旋转（反向旋转）。
-        参数：
-            quaternions: n x 4 的 NumPy 数组，每行是一个四元数 [w, x, y, z]
-            displacements: n x 3 的 NumPy 数组，每行是一个位移向量 [x, y, z]
-        返回：
-            新的 n x 3 数组，所有位移值已被补偿旋转
+        Calculate the first quaternion's Z-axis rotation and apply the compensating inverse rotation to all displacements.
+        Args:
+            quaternions: n x 4 NumPy array, each row a quaternion [w, x, y, z]
+            displacements: n x 3 NumPy array, each row a displacement vector [x, y, z]
+        Returns:
+            New n x 3 array with the compensating rotation applied to all displacements
         """
-        # 确保输入形状正确
+        # Ensure that input shapes are correct
         quaternions = np.array(quaternions, dtype=float)
         displacements = np.array(displacements, dtype=float)
         if quaternions.shape[1] != 4 or displacements.shape[1] != 3 or quaternions.shape[0] != displacements.shape[0]:
             raise ValueError("输入数组必须是 n x 4 的四元数和 n x 3 的位移")
 
-        # 获取第一个四元数并归一化
+        # Get and normalize the first quaternion
         q1 = quaternions[0] / np.linalg.norm(quaternions[0])
         w, x, y, z = q1
 
-        # 计算 z 轴转角 θ（考虑符号和象限）
+        # Calculate the Z-axis angle theta (accounting for sign and quadrant)
         theta = 2 * np.arctan2(z, w)
 
-        # 补偿旋转角度为 -theta
+        # The compensating rotation angle is -theta
         cos_neg_theta = np.cos(-theta)
         sin_neg_theta = np.sin(-theta)
 
-        # 构造绕 z 轴的旋转矩阵 R(-theta)
+        # Construct the Z-axis rotation matrix R(-theta)
         rotation_matrix = np.array([
             [cos_neg_theta, -sin_neg_theta, 0],
             [sin_neg_theta, cos_neg_theta, 0],
             [0, 0, 1]
         ])
 
-        # 对所有位移向量应用旋转（矢量化操作，更高效）
-        compensated_displacements = np.dot(displacements, rotation_matrix.T)  # 使用 .T 因为矩阵是行向量形式
+        # Apply the rotation to all displacement vectors (vectorized for efficiency)
+        compensated_displacements = np.dot(displacements, rotation_matrix.T)  # Use .T because the vectors are represented as rows
 
         return compensated_displacements
     
     def compensate_z_rotation(self, quaternions):
         """
-        补偿 n x 4 四元数数组中所有四元数的 z 轴转角，使其等于第一个四元数的 z 轴转角归零。
-        参数：
-            quaternions: n x 4 的 NumPy 数组，每行是一个四元数 [w, x, y, z]
-        返回：
-            新的 n x 4 数组，所有四元数的 z 轴转角已被补偿
+        Compensate the Z-axis rotation of all quaternions in an n x 4 array so that the first quaternion's Z-axis angle becomes zero.
+        Args:
+            quaternions: n x 4 NumPy array, each row a quaternion [w, x, y, z]
+        Returns:
+            New n x 4 array with compensated Z-axis quaternion rotations
         """
-        # 确保输入是 n x 4 的 NumPy 数组
+        # Ensure that the input is an n x 4 NumPy array
         quaternions = np.array(quaternions, dtype=np.float32)
         if quaternions.shape[1] != 4:
             raise ValueError("输入数组必须是 n x 4 的形状")
 
-        # 获取第一个四元数并归一化
+        # Get and normalize the first quaternion
         q1 = quaternions[0] / np.linalg.norm(quaternions[0])
         w, x, y, z = q1
 
-        # 计算 z 轴转角
-        # 四元数绕 z 轴旋转的表示为 [cos(θ/2), 0, 0, sin(θ/2)]
-        # 比较 q1 和 z 轴旋转四元数，提取 θ
-        theta = 2 * np.arctan2(z, w)  # z 轴旋转角度
+        # Calculate the Z-axis angle
+        # A quaternion representing Z-axis rotation is [cos(theta/2), 0, 0, sin(theta/2)]
+        # Compare q1 with the Z-axis rotation quaternion to extract theta
+        theta = 2 * np.arctan2(z, w)  # Z-axis rotation angle
 
-        # 构造反向旋转四元数（绕 z 轴旋转 -θ）
+        # Construct the inverse rotation quaternion (Z-axis rotation by -theta)
         cos_half_theta = np.cos(-theta / 2)
         sin_half_theta = np.sin(-theta / 2)
         q_comp = np.array([cos_half_theta, 0.0, 0.0, sin_half_theta])
 
-        # 四元数乘法函数
+        # Quaternion multiplication function
         def quaternion_multiply(q1, q2):
             w1, x1, y1, z1 = q1
             w2, x2, y2, z2 = q2
@@ -133,20 +133,20 @@ class mujoco_displayanimanim(pkl_load_and_csv_save):
             z = w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2
             return np.array([w, x, y, z])
 
-        # 对每个四元数应用补偿旋转
+        # Apply the compensating rotation to each quaternion
         result = np.zeros_like(quaternions)
         for i in range(quaternions.shape[0]):
-            # 归一化当前四元数
+            # Normalize the current quaternion
             q = quaternions[i] / np.linalg.norm(quaternions[i])
-            # 应用补偿旋转：q_new = q_comp * q
+            # Apply the compensating rotation: q_new = q_comp * q
             result[i] = quaternion_multiply(q_comp, q)
-            # 确保结果四元数是单位四元数
+            # Ensure the resulting quaternion has unit length
             result[i] = result[i] / np.linalg.norm(result[i])
 
         return result
 
     def animate_bvh(self):
-        # 动画播放
+        # Animation playback
         start_bias = 0
         frames_len = int(self.data_collection["root_pos"].shape[0])-start_bias
         # frames_len = 3700

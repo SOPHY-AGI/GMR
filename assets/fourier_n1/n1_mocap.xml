@@ -5,7 +5,7 @@
         <default class="N1">
 
             <!-- visual -->
-            <!-- contype="0" 和 conaffinity="0" 表示该几何体不会与任何物体碰撞（包括地面） -->
+            <!-- contype="0" and conaffinity="0" mean this geom does not collide with any object (including the floor). -->
             <default class="visual">
                 <geom group="2" type="mesh" contype="0" conaffinity="0" rgba="0.3 0.3 0.3 1"/>
             </default>
@@ -15,7 +15,7 @@
             </default>
 
             <!-- attach -->
-            <!-- site 不参与碰撞和计算 body 的质量和惯性，用于安装传感器 -->
+            <!-- Sites do not contribute to collisions or body mass and inertia; they are used to mount sensors. -->
             <default class="attach">
                 <site group="4" type="sphere" size="0.005" rgba="1 1 1 1"/>
             </default>

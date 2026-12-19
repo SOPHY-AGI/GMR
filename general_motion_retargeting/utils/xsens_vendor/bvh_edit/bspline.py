@@ -13,34 +13,34 @@ class InteractiveBSplinePyQt(QMainWindow):
         self.setWindowTitle("Interactive B-Spline Joint Editor")
         self.setGeometry(100, 100, 800, 800)
         
-        # 数据假设：(frame_num, joint_num, 2)，随机生成示例
-        self.joint_data = joint_data  # 形状: (frame_num, joint_num, 2)
+        # Assumed data shape: (frame_num, joint_num, 2); randomly generated example
+        self.joint_data = joint_data  # Shape: (frame_num, joint_num, 2)
         self.joint_names = joint_names
         self.degree = degree
-        self.current_joint = 0  # 默认选择第一个关节
+        self.current_joint = 0  # Select the first joint by default
         self.dragging_point = None
         
-        # 主布局
+        # Main layout
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         layout = QVBoxLayout(central_widget)
         
-        # 下拉框选择关节
+        # Joint selection dropdown
         self.joint_selector = QComboBox()
         self.joint_selector.addItems(self.joint_names)
         self.joint_selector.currentIndexChanged.connect(self.update_joint)
         layout.addWidget(QLabel("Select Joint:"))
         layout.addWidget(self.joint_selector)
         
-        # Matplotlib画布
+        # Matplotlib canvas
         self.fig, (self.ax_curve, self.ax_curvature) = plt.subplots(2, 1, figsize=(6, 8))
         self.canvas = FigureCanvas(self.fig)
         layout.addWidget(self.canvas)
         
-        # 初始化控制点（从当前关节数据采样，例如每5帧取一个点）
+        # Initialize control points by sampling current joint data (e.g. every five frames)
         self.update_control_points()
         
-        # 连接Matplotlib事件
+        # Connect Matplotlib events
         self.cid_press = self.fig.canvas.mpl_connect('button_press_event', self.on_press)
         self.cid_release = self.fig.canvas.mpl_connect('button_release_event', self.on_release)
         self.cid_motion = self.fig.canvas.mpl_connect('motion_notify_event', self.on_motion)
@@ -53,7 +53,7 @@ class InteractiveBSplinePyQt(QMainWindow):
         self.plot_curve()
 
     def update_control_points(self):
-        # 从关节数据中采样控制点（示例：均匀采样10个点）
+        # Sample control points from joint data (e.g. ten evenly spaced points)
         data = self.joint_data[:, self.current_joint, :]
         frame_num = data.shape[0]
         num_samples = min(10, frame_num)
@@ -61,11 +61,11 @@ class InteractiveBSplinePyQt(QMainWindow):
         self.control_points = data[indices]
 
     def plot_curve(self):
-        # 清空轴
+        # Clear the axes
         self.ax_curve.cla()
         self.ax_curvature.cla()
         
-        # 生成B样条曲线
+        # Generate the B-spline curve
         if len(self.control_points) < self.degree + 1:
             self.ax_curve.text(0.5, 0.5, "Insufficient control points", ha='center')
             self.canvas.draw()
@@ -75,10 +75,10 @@ class InteractiveBSplinePyQt(QMainWindow):
         u_fine = np.linspace(0, 1, 1000)
         curve = splev(u_fine, tck)
         
-        # 绘制曲线
+        # Plot the curve
         self.ax_curve.plot(curve[0], curve[1], 'b-', label='B-Spline')
         
-        # 绘制控制点和控制多边形
+        # Plot control points and control polygon
         self.ax_curve.plot(self.control_points[:, 0], self.control_points[:, 1], 'r--', label='Control Polygon')
         self.control_circles = [Circle((x, y), 0.2, color='r', fill=False) for x, y in self.control_points]
         for circle in self.control_circles:
@@ -87,7 +87,7 @@ class InteractiveBSplinePyQt(QMainWindow):
         self.ax_curve.legend()
         self.ax_curve.set_aspect('equal')
         
-        # 计算并绘制曲率
+        # Calculate and plot curvature
         dx = np.gradient(curve[0])
         dy = np.gradient(curve[1])
         ddx = np.gradient(dx)
@@ -116,11 +116,11 @@ class InteractiveBSplinePyQt(QMainWindow):
     def on_release(self, event):
         self.dragging_point = None
 
-# 示例运行
+# Example run
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     
-    # 示例数据：frame_num=100, joint_num=5, dim=2
+    # Example data: frame_num=100, joint_num=5, dim=2
     frame_num, joint_num, dim = 100, 5, 2
     joint_data = np.random.rand(frame_num, joint_num, dim) * 10
     joint_names = [f"Joint {i+1}" for i in range(joint_num)]

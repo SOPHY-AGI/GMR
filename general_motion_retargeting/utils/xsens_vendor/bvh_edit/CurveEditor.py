@@ -27,13 +27,13 @@ from matplotlib.widgets import Cursor
 channel_names = ["X", "Y", "Z"]
 
 from PyQt6.QtCore import QThread, pyqtSignal
-import threading  # 用于MuJoCo线程
+import threading  # For the MuJoCo thread
 import json
 import os
 
 
 class MujocoThread(QThread):
-    finished = pyqtSignal()  # 信号：MuJoCo完成或停止
+    finished = pyqtSignal()  # Signal: MuJoCo has finished or stopped
 
     def __init__(self, anim, parser, parent=None):
         super().__init__(parent)
@@ -42,14 +42,14 @@ class MujocoThread(QThread):
         self.stop_flag = threading.Event()
 
     def run(self):
-        # 在线程中运行MuJoCo显示
-        from mujoco_xsens_bvh_view import mujoco_displayanimanim  # 延迟导入避免循环
+        # Run the MuJoCo display in a thread
+        from mujoco_xsens_bvh_view import mujoco_displayanimanim  # Defer import to avoid a circular dependency
 
         d = mujoco_displayanimanim(
             self.parser, self.anim
-        )  # 假设bvh_file=None，使用预计算anim
-        # d.anim = self.anim  # 注入预计算的Anim
-        d._init_xml_data(save_flag=True)  # 使用内存XML
+        )  # Assume bvh_file=None and use the precomputed anim
+        # d.anim = self.anim  # Inject precomputed Anim
+        d._init_xml_data(save_flag=True)  # Use in-memory XML
         try:
             d.animate_bvh()
         except Exception as e:
@@ -59,8 +59,8 @@ class MujocoThread(QThread):
 
 
 class OffsetManager:
-    """类用于读取、保存和解析 JSON 文件中的 offset 数据。
-    数据格式：{ "joint_name": { "X": offset, "Y": offset, "Z": offset }, ... }
+    """Read, save and parse offset data in a JSON file.
+    Data format: { "joint_name": { "X": offset, "Y": offset, "Z": offset }, ... }
     """
 
     def __init__(self, default_path="offsets.json"):
@@ -68,7 +68,7 @@ class OffsetManager:
         self.offsets = self.load_offsets()
 
     def load_offsets(self, path=None):
-        """从指定路径加载 offset。如果路径不存在，则初始化为全 0。"""
+        """Load offsets from the specified path. If absent, initialize all offsets to zero."""
         path = path or self.default_path
         if os.path.exists(path):
             try:
@@ -79,10 +79,10 @@ class OffsetManager:
                 print(f"加载 JSON 时出错: {e}. 初始化为全 0。")
         else:
             print(f"路径 {path} 不存在. 初始化为全 0。")
-        return {}  # 返回空字典，后续在窗口中填充全 0
+        return {}  # Return an empty dictionary; the window will fill it with zeros
 
     def save_offsets(self, offsets, path):
-        """保存 offset 到指定路径。"""
+        """Save offsets to the specified path."""
         try:
             with open(path, "w") as f:
                 json.dump(offsets, f, indent=4)
@@ -91,7 +91,7 @@ class OffsetManager:
             print(f"保存 JSON 时出错: {e}。")
 
     def parse_to_window_format(self, joint_names, offsets_dict):
-        """解析 JSON 数据到窗口的 offsets 字典格式 {(joint_idx, channel_idx): offset}。"""
+        """Parse JSON into the window offset dictionary format {(joint_idx, channel_idx): offset}."""
         offsets = {}
         for j, joint in enumerate(joint_names):
             joint_data = offsets_dict.get(joint, {"X": 0.0, "Y": 0.0, "Z": 0.0})
@@ -100,7 +100,7 @@ class OffsetManager:
         return offsets
 
     def format_for_save(self, offsets, joint_names):
-        """将窗口 offsets 格式化为 JSON 保存格式。"""
+        """Format window offsets for JSON storage."""
         save_data = {}
         for j, joint in enumerate(joint_names):
             save_data[joint] = {
@@ -112,7 +112,7 @@ class OffsetManager:
 class CurveEditorWindow(QMainWindow):
     def __init__(self, joint_names, data, scale=100.0, parser=None):
         super().__init__()
-        self.parser = parser  # 传入BVHParser实例
+        self.parser = parser  # Receive the BVHParser instance
         self.is_frozen = False
         self.mujoco_thread = None
         self.is_mujoco_running = False
@@ -123,7 +123,7 @@ class CurveEditorWindow(QMainWindow):
         self.frame_num = data.shape[0]
         self.joint_names = joint_names
         self.data = data
-        # 初始化偏移字典：{ (joint_idx, channel_idx): bias }
+        # Initialize offset dictionary: { (joint_idx, channel_idx): bias }
         self.offset_manager = OffsetManager(default_path="offsets.json")
         loaded_offsets = self.offset_manager.load_offsets()
         # self.offsets = {(j, c): 0.0 for j in range(self.joint_num) for c in range(3)}
@@ -133,36 +133,36 @@ class CurveEditorWindow(QMainWindow):
 
         self.scale = scale
 
-        # 当前选择
+        # Current selection
         self.selected_joint_idx = 0
         self.selected_channel_idx = 0
 
-        # 中央widget
+        # Central widget
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         layout = QVBoxLayout(central_widget)
 
-        # 控件组
+        # Control group
         control_group = QGroupBox("Controls")
         control_layout = QGridLayout(control_group)
 
-        # 关节选择
+        # Joint selection
         self.joint_combo = QComboBox()
         self.joint_combo.addItems(self.joint_names)
         self.joint_combo.currentIndexChanged.connect(self.on_joint_changed)
         control_layout.addWidget(QLabel("Joint:"), 0, 0)
         control_layout.addWidget(self.joint_combo, 0, 1)
 
-        # 通道选择
+        # Channel selection
         self.channel_combo = QComboBox()
         self.channel_combo.addItems(channel_names)
         self.channel_combo.currentIndexChanged.connect(self.on_channel_changed)
         control_layout.addWidget(QLabel("Channel:"), 0, 2)
         control_layout.addWidget(self.channel_combo, 0, 3)
 
-        # 偏移旋钮
+        # Offset dial
         self.offset_dial = QDial()
-        self.offset_dial.setRange(-1000, 1000)  # 范围-100到100，单位0.1
+        self.offset_dial.setRange(-1000, 1000)  # Range -100 to 100 in increments of 0.1
         self.offset_dial.setNotchesVisible(True)
         self.offset_dial.setWrapping(False)
         self.offset_dial.valueChanged.connect(self.on_offset_changed)
@@ -170,12 +170,12 @@ class CurveEditorWindow(QMainWindow):
         control_layout.addWidget(QLabel("Offset Knob:"), 1, 0)
         control_layout.addWidget(self.offset_dial, 1, 1, 1, 2)
 
-        # 偏移值显示
+        # Offset value display
         self.offset_label = QLabel(f"Offset: {self.offsets[(0, 0)]:.2f}")
         self.offset_label.setFont(QFont("Arial", 10, QFont.Weight.Bold))
         control_layout.addWidget(self.offset_label, 1, 3)
 
-        # 添加路径选择 UI
+        # Add the path selection UI
         self.path_edit = QLineEdit(self.offset_manager.default_path)
         self.path_edit.setToolTip("编辑或选择 JSON 文件路径")
         control_layout.addWidget(QLabel("JSON Path:"), 2, 0)
@@ -185,23 +185,23 @@ class CurveEditorWindow(QMainWindow):
         self.browse_button.clicked.connect(self.on_browse_clicked)
         control_layout.addWidget(self.browse_button, 2, 3)
 
-        # 新增按钮
+        # New button
         self.apply_button = QPushButton("Apply and Preview")
         self.apply_button.clicked.connect(self.on_apply_preview)
         control_layout.addWidget(self.apply_button, 3, 0, 1, 4)
 
         layout.addWidget(control_group)
 
-        # Matplotlib Figure和Canvas
+        # Matplotlib Figure and Canvas
         self.figure = Figure(figsize=(10, 6))
         self.canvas = FigureCanvas(self.figure)
         layout.addWidget(self.canvas)
 
-        # 导航工具栏
+        # Navigation toolbar
         self.toolbar = NavigationToolbar(self.canvas, self)
         layout.addWidget(self.toolbar)
 
-        # 初始化轴和绘图
+        # Initialize axes and plot
         self.ax = self.figure.add_subplot(111)
         self.ax.set_title("Rotation Curve")
         self.ax.set_xlabel("Frame")
@@ -209,11 +209,11 @@ class CurveEditorWindow(QMainWindow):
         self.ax.grid(True)
         self.frames = np.arange(self.frame_num)
 
-        # 初始绘图和旋钮设置
+        # Initial plot and dial settings
         self.update_plot()
         self.update_dial_from_offset()
 
-        # 添加cursor
+        # Add cursor
         self.cursor = Cursor(self.ax, useblit=True, color="red", linewidth=1)
 
     def freeze_ui(self):
@@ -233,7 +233,7 @@ class CurveEditorWindow(QMainWindow):
         print("UI unfreezed")
 
     def on_browse_clicked(self):
-        """触发文件选择对话框，更新路径文本框。"""
+        """Open the file selection dialog and update the path field."""
         file_path, _ = QFileDialog.getSaveFileName(
             self,
             "选择或创建 JSON 文件",
@@ -245,7 +245,7 @@ class CurveEditorWindow(QMainWindow):
 
     def on_apply_preview(self):
         print("button press")
-        """应用并预览：保存 offset 到指定路径，并执行预览逻辑（后续可扩展 MuJoCo）。"""
+        """Apply and preview: save offsets to the specified path and run preview logic (extensible to MuJoCo)."""
         save_path = self.path_edit.text()
         if not save_path:
             print("路径为空，无法保存。")
@@ -257,8 +257,8 @@ class CurveEditorWindow(QMainWindow):
         if self.is_frozen:
             return
         self.freeze_ui()
-        # 完成解析并启动MuJoCo线程
-        rotations = self.get_new_data()  # 获取当前调整数据
+        # Finish parsing and start the MuJoCo thread
+        rotations = self.get_new_data()  # Get the currently adjusted data
         print("rotations has add offset")
         positions = np.copy(self.parser.positions)
         _quats, _positions, _offsets, _parents = (
@@ -277,7 +277,7 @@ class CurveEditorWindow(QMainWindow):
         self.is_mujoco_running = True
 
     def get_channel_data(self):
-        """获取当前选定关节和通道的数据，并应用偏移"""
+        """Get data for the selected joint and channel, and apply offsets."""
         joint_data = self.data[:, self.selected_joint_idx, self.selected_channel_idx]
         current_offset = self.offsets[
             (self.selected_joint_idx, self.selected_channel_idx)
@@ -294,7 +294,7 @@ class CurveEditorWindow(QMainWindow):
         return new_data
 
     def update_plot(self):
-        """更新曲线图"""
+        """Update the curve plot."""
         self.ax.clear()
         channel_data = self.get_channel_data()
         current_offset = self.offsets[
@@ -317,44 +317,44 @@ class CurveEditorWindow(QMainWindow):
         self.canvas.draw()
 
     def update_dial_from_offset(self):
-        """根据当前偏移更新旋钮位置"""
+        """Update dial position from the current offset."""
         current_offset = self.offsets[
             (self.selected_joint_idx, self.selected_channel_idx)
         ]
-        dial_value = int(current_offset * self.scale)  # 转换为旋钮整数值
-        self.offset_dial.blockSignals(True)  # 防止递归信号
+        dial_value = int(current_offset * self.scale)  # Convert to an integer dial value
+        self.offset_dial.blockSignals(True)  # Prevent recursive signals
         self.offset_dial.setValue(dial_value)
         self.offset_dial.blockSignals(False)
         self.offset_label.setText(f"Offset: {current_offset:.2f}")
 
     def on_joint_changed(self, idx):
-        """关节选择变化"""
+        """Handle joint selection changes."""
         self.selected_joint_idx = idx
         self.update_dial_from_offset()
         self.update_plot()
 
     def on_channel_changed(self, idx):
-        """通道选择变化"""
+        """Handle channel selection changes."""
         self.selected_channel_idx = idx
         self.update_dial_from_offset()
         self.update_plot()
 
     def on_offset_changed(self, value):
-        """偏移旋钮变化：更新当前关节-通道的偏移并重绘"""
-        # print("偏移旋钮变化")
+        """Handle dial changes: update the current joint/channel offset and redraw."""
+        # print("Offset dial changed")
         key = (self.selected_joint_idx, self.selected_channel_idx)
-        self.offsets[key] = value / self.scale  # 转换为浮点
-        # print("偏移旋钮变化"+f"Offset: {self.offsets[key]:.2f}")
+        self.offsets[key] = value / self.scale  # Convert to floating point
+        # print("Offset dial changed"+f"Offset: {self.offsets[key]:.2f}")
         self.offset_label.setText(f"Offset: {self.offsets[key]:.2f}")
         self.update_plot()
         if self.is_mujoco_running:
             self.stop_mujoco()
-            # 重新计算并重启（类似on_apply_preview逻辑）
-            self.on_apply_preview()  # 复用逻辑，但需优化避免递归
+            # Recalculate and restart (similar to on_apply_preview)
+            self.on_apply_preview()  # Reuse the logic, but avoid recursion
 
     def stop_mujoco(self):
         if self.mujoco_thread:
-            self.mujoco_thread.stop_flag.set()  # 自定义停止信号（需在MuJoCo循环中检查）
+            self.mujoco_thread.stop_flag.set()  # Custom stop signal (must be checked in the MuJoCo loop)
             self.mujoco_thread.wait()
             self.is_mujoco_running = False
 

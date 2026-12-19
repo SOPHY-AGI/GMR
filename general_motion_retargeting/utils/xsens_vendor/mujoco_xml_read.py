@@ -27,7 +27,7 @@ model_name_list = [
     ],
 ]
 err_list = [list(),list()]
-# 加载MuJoCo模型
+# Load the MuJoCo model
 
 for i in range(2):
     if i == 0:
@@ -37,7 +37,7 @@ for i in range(2):
     model = mujoco.MjModel.from_xml_path(xml_path)
     data = mujoco.MjData(model)
 
-    # 执行一步仿真同步
+    # Perform one simulation step and synchronize
     mujoco.mj_step(model, data)
     mujoco_all_body_names = [
         mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, j)

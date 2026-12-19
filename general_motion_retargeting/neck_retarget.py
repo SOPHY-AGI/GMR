@@ -4,15 +4,15 @@ from scipy.spatial.transform import Rotation as R
 
 def get_human_neck_orientation(head_pose=None):
     """
-    从XRoboToolkit SDK获取头戴设备姿态并计算neck的roll, pitch, yaw角度
+    Get the headset orientation from the XRoboToolkit SDK and calculate neck roll, pitch and yaw.
 
     Returns:
-        tuple: (roll, pitch, yaw) 以度为单位
+        tuple: (roll, pitch, yaw) in degrees
     """
-    # 提取四元数 [x, y, z, w] 格式 (scipy要求的格式)
+    # Extract the quaternion in [x, y, z, w] order (required by SciPy)
     quat_xyzw = np.array([head_pose[3], head_pose[4], head_pose[5], head_pose[6]])
 
-    # 直接转换为欧拉角
+    # Convert directly to Euler angles
     rotation = R.from_quat(quat_xyzw)
     roll, pitch, yaw = rotation.as_euler("xyz", degrees=True)
 

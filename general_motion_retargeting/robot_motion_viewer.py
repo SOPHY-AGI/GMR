@@ -37,7 +37,7 @@ def draw_frame(
             rgba=rgba_list[i],
         )
         if joint_name is not None:
-            geom.label = joint_name  # 这里赋名字
+            geom.label = joint_name  # Assign the name here
         fix = orientation_correction.as_matrix()
         mj.mjv_connector(
             v.user_scn.geoms[v.user_scn.ngeom],
@@ -138,8 +138,8 @@ class RobotMotionViewer:
         if follow_camera:
             self.viewer.cam.lookat = self.data.xpos[self.model.body(self.robot_base).id]
             self.viewer.cam.distance = self.viewer_cam_distance
-            self.viewer.cam.elevation = -10  # 正面视角，轻微向下看
-            # self.viewer.cam.azimuth = 180    # 正面朝向机器人
+            self.viewer.cam.elevation = -10  # Front view, looking slightly downward
+            # self.viewer.cam.azimuth = 180    # Front view facing the robot
 
         if human_motion_data is not None:
             # Clean custom geometry

@@ -84,7 +84,7 @@ if __name__ == "__main__":
     print(f"总CPU数量: {mp.cpu_count()}")
     print(f"使用 {args.num_cpus} 个CPU。")
 
-    # 收集所有.pkl文件路径
+    # Collect all .pkl file paths
     pkl_paths = []
     for root, dirs, files in os.walk(args.retargeting_data_folder):
         for file in files:
@@ -96,7 +96,7 @@ if __name__ == "__main__":
     else:
         print(f"找到 {len(pkl_paths)} 个.pkl文件，开始转换...")
 
-        # 使用多进程处理
+        # Process using multiprocessing
         with mp.Pool(args.num_cpus) as pool:
             pool.map(
                 partial(process_pkl, retargeting_data_folder=args.retargeting_data_folder, csv_folder=args.csv_folder),

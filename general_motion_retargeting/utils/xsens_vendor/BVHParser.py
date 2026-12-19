@@ -156,7 +156,7 @@ class BVHParser:
 
         self.frame_time = 0.0
         self.num_frames = 0
-        self.channel_map = []  # 存储每个节点的通道索引
+        self.channel_map = []  # Store the channel indices for each node
         self.axis_idx = [ordermap[ax] for ax in axis_order]
         self.scale = scale
         self.r = 0.015
@@ -208,7 +208,7 @@ class BVHParser:
                 if len(parts) != 3:
                     raise ValueError(f"Invalid OFFSET format in self.line: {self.line}")
                 offset = [float(p) for p in parts]
-                # 转换为 MuJoCo 坐标系: BVH [X, Y, Z] -> MuJoCo [Z, X, Y]
+                # Convert to MuJoCo coordinates: BVH [X, Y, Z] -> MuJoCo [Z, X, Y]
                 # mujoco_offset = [offset[0], offset[1], offset[2]]
                 # mujoco_offset = [offset[2], offset[0], offset[1]]
                 mujoco_offset = [offset[i] * self.scale for i in self.axis_idx]
@@ -227,7 +227,7 @@ class BVHParser:
                 if not self.stack:
                     raise ValueError("CHANNELS found before any node")
                 self.stack[-1].channels = channels
-                # 更新 channel_map 中的通道起始索引
+                # Update the starting channel index in channel_map
                 if self.stack[-1] is not self.root:
                     self.channel_map[-1] = (
                         self.stack[-1],
@@ -270,7 +270,7 @@ class BVHParser:
                 self.frame_time = float(self.line.split()[2])
                 print(f"MOTION frame time is {self.frame_time} s/frame")
             else:
-                # 解析帧数据
+                # Parse frame data
                 parts = re.findall(r"[-+]?\d*\.\d+|[-+]?\d+\.\d*", self.line)
                 frame_data = [float(p) for p in parts]
                 self.frames.append(frame_data)
@@ -285,10 +285,10 @@ class BVHParser:
         return
 
     def _MOTION_data_process(self, start=None, end=None, reset_to_zero=False):
-        # 解析 MOTION
+        # Parse MOTION
         rotations = []
         positions = []
-        # # 处理帧范围
+        # # Handle the frame range
         start = start if start is not None else 0
         end = end if end is not None else self.num_frames
         if start < 0 or end > self.num_frames or start >= end:
@@ -298,14 +298,14 @@ class BVHParser:
         fnum = end - start
         frames = self.frames[start:end]
 
-        # 初始化输出数组
-        N = len(self.names)  # 关节数
-        self.rotations = np.zeros((fnum, N, 3))  # 欧拉角
+        # Initialize output arrays
+        N = len(self.names)  # Number of joints
+        self.rotations = np.zeros((fnum, N, 3))  # Euler angles
         self.positions = np.array(self.offsets)[np.newaxis].repeat(
             fnum, axis=0
         )  # (fnum, N, 3)
 
-        # 解析 MOTION 数据
+        # Parse MOTION data
         for fi, frame_data in enumerate(frames):
             channel_idx = 0
             for node_idx, (node, _) in enumerate(self.channel_map):
@@ -313,7 +313,7 @@ class BVHParser:
                 num_channels = len(channels)
                 data = frame_data[channel_idx : channel_idx + num_channels]
                 if num_channels == 6:
-                    # 根节点: 位置 + 旋转
+                    # Root node: position + rotation
                     pos_cha = channels[:3]
                     rot_cha = channels[3:]
                     bvh_pos_idx = [ordermap[pos_channelmap[c]] for c in pos_cha]
@@ -321,7 +321,7 @@ class BVHParser:
                     bvh_pos = [data[0:3][i] for i in bvh_pos_idx]
                     bvh_rot = [data[3:6][i] for i in bvh_rot_idx]
 
-                    # 转换为 MuJoCo 坐标系: BVH [X, Y, Z] -> MuJoCo [Z, X, Y]
+                    # Convert to MuJoCo coordinates: BVH [X, Y, Z] -> MuJoCo [Z, X, Y]
                     mujoco_pos = [bvh_pos[i] * self.scale for i in self.axis_idx]
                     mujoco_rot = [bvh_rot[i] for i in self.axis_idx]
                     if node.name == "Hips":
@@ -329,28 +329,28 @@ class BVHParser:
                     self.rotations[fi, node_idx] = mujoco_rot
 
                 elif num_channels == 3:
-                    # 其他关节: 仅旋转
+                    # Other joints: rotation only
                     rot_cha = channels
                     bvh_rot_idx = [ordermap[rot_channelmap[c]] for c in rot_cha]
                     bvh_rot = [data[0:3][i] for i in bvh_rot_idx]
                     mujoco_rot = [bvh_rot[i] for i in self.axis_idx]
                     self.rotations[fi, node_idx] = mujoco_rot
                 elif num_channels == 0:
-                    # End Site: 旋转赋值为0
+                    # End Site: set rotation to zero
                     self.rotations[fi, node_idx] = [0, 0, 0]
                 channel_idx += num_channels
         return self.rotations, self.positions
 
     def _MOTION_data_post_processing(self, rotations, positions, reset_to_zero):
-        # 转换为四元数
+        # Convert to quaternions
         quats = np.array(
             [[euler_to_quat(rot) for rot in frame] for frame in rotations]
         )  # (fnum, N, 4)
 
-        # 消除四元数翻转
+        # Remove quaternion flips
         quats = remove_quat_discontinuities(quats)
 
-        # 转换为 numpy 数组
+        # Convert to NumPy arrays
         offsets = np.array(self.offsets)  # (N, 3)
         parents = np.array(self.parents, dtype=int)  # (N,)
         if reset_to_zero:
@@ -370,7 +370,7 @@ class BVHParser:
             CurveEditorWindow,
         )
 
-        # 示例数据：假设解析了BVH数据
+        # Example data: assume BVH data has been parsed
         app = QApplication(sys.argv)
         window = CurveEditorWindow(self.names, rotations, parser=self)
         window.show()
@@ -380,14 +380,14 @@ class BVHParser:
 
     def compensate_displacements(self, quaternions, displacements):
         """
-        计算第一个四元数的 z 轴转角，并对所有位移值应用补偿旋转（反向旋转）。
-        参数：
-            quaternions: n x 4 的 NumPy 数组，每行是一个四元数 [w, x, y, z]
-            displacements: n x 3 的 NumPy 数组，每行是一个位移向量 [x, y, z]
-        返回：
-            新的 n x 3 数组，所有位移值已被补偿旋转
+        Calculate the first quaternion's Z-axis rotation and apply the compensating inverse rotation to all displacements.
+        Args:
+            quaternions: n x 4 NumPy array, each row a quaternion [w, x, y, z]
+            displacements: n x 3 NumPy array, each row a displacement vector [x, y, z]
+        Returns:
+            New n x 3 array with the compensating rotation applied to all displacements
         """
-        # 确保输入形状正确
+        # Ensure that input shapes are correct
         quaternions = np.array(quaternions, dtype=float)
         displacements = np.array(displacements, dtype=float)
         if (
@@ -397,18 +397,18 @@ class BVHParser:
         ):
             raise ValueError("输入数组必须是 n x 4 的四元数和 n x 3 的位移")
 
-        # 获取第一个四元数并归一化
+        # Get and normalize the first quaternion
         q1 = quaternions[0] / np.linalg.norm(quaternions[0])
         w, x, y, z = q1
 
-        # 计算 z 轴转角 θ（考虑符号和象限）
+        # Calculate the Z-axis angle theta (accounting for sign and quadrant)
         theta = 2 * np.arctan2(z, w)
 
-        # 补偿旋转角度为 -theta
+        # The compensating rotation angle is -theta
         cos_neg_theta = np.cos(-theta)
         sin_neg_theta = np.sin(-theta)
 
-        # 构造绕 z 轴的旋转矩阵 R(-theta)
+        # Construct the Z-axis rotation matrix R(-theta)
         rotation_matrix = np.array(
             [
                 [cos_neg_theta, -sin_neg_theta, 0],
@@ -417,41 +417,41 @@ class BVHParser:
             ]
         )
 
-        # 对所有位移向量应用旋转（矢量化操作，更高效）
+        # Apply the rotation to all displacement vectors (vectorized for efficiency)
         compensated_displacements = np.dot(
             displacements, rotation_matrix.T
-        )  # 使用 .T 因为矩阵是行向量形式
+        )  # Use .T because the vectors are represented as rows
 
         return compensated_displacements
 
     def compensate_z_rotation(self, quaternions):
         """
-        补偿 n x 4 四元数数组中所有四元数的 z 轴转角，使其等于第一个四元数的 z 轴转角归零。
-        参数：
-            quaternions: n x 4 的 NumPy 数组，每行是一个四元数 [w, x, y, z]
-        返回：
-            新的 n x 4 数组，所有四元数的 z 轴转角已被补偿
+        Compensate the Z-axis rotation of all quaternions in an n x 4 array so that the first quaternion's Z-axis angle becomes zero.
+        Args:
+            quaternions: n x 4 NumPy array, each row a quaternion [w, x, y, z]
+        Returns:
+            New n x 4 array with compensated Z-axis quaternion rotations
         """
-        # 确保输入是 n x 4 的 NumPy 数组
+        # Ensure that the input is an n x 4 NumPy array
         quaternions = np.array(quaternions, dtype=np.float32)
         if quaternions.shape[1] != 4:
             raise ValueError("输入数组必须是 n x 4 的形状")
 
-        # 获取第一个四元数并归一化
+        # Get and normalize the first quaternion
         q1 = quaternions[0] / np.linalg.norm(quaternions[0])
         w, x, y, z = q1
 
-        # 计算 z 轴转角
-        # 四元数绕 z 轴旋转的表示为 [cos(θ/2), 0, 0, sin(θ/2)]
-        # 比较 q1 和 z 轴旋转四元数，提取 θ
-        theta = 2 * np.arctan2(z, w)  # z 轴旋转角度
+        # Calculate the Z-axis angle
+        # A quaternion representing Z-axis rotation is [cos(theta/2), 0, 0, sin(theta/2)]
+        # Compare q1 with the Z-axis rotation quaternion to extract theta
+        theta = 2 * np.arctan2(z, w)  # Z-axis rotation angle
 
-        # 构造反向旋转四元数（绕 z 轴旋转 -θ）
+        # Construct the inverse rotation quaternion (Z-axis rotation by -theta)
         cos_half_theta = np.cos(-theta / 2)
         sin_half_theta = np.sin(-theta / 2)
         q_comp = np.array([cos_half_theta, 0.0, 0.0, sin_half_theta])
 
-        # 四元数乘法函数
+        # Quaternion multiplication function
         def quaternion_multiply(q1, q2):
             w1, x1, y1, z1 = q1
             w2, x2, y2, z2 = q2
@@ -461,14 +461,14 @@ class BVHParser:
             z = w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2
             return np.array([w, x, y, z])
 
-        # 对每个四元数应用补偿旋转
+        # Apply the compensating rotation to each quaternion
         result = np.zeros_like(quaternions)
         for i in range(quaternions.shape[0]):
-            # 归一化当前四元数
+            # Normalize the current quaternion
             q = quaternions[i] / np.linalg.norm(quaternions[i])
-            # 应用补偿旋转：q_new = q_comp * q
+            # Apply the compensating rotation: q_new = q_comp * q
             result[i] = quaternion_multiply(q_comp, q)
-            # 确保结果四元数是单位四元数
+            # Ensure the resulting quaternion has unit length
             result[i] = result[i] / np.linalg.norm(result[i])
 
         return result
@@ -478,8 +478,8 @@ class BVHParser:
         i = 0
         self._init_HIERARCHY_paser_stack()
         self._init_MOTION_paser_stack()
-        mode = ""  # 切换 HIERARCHY 和 MOTION 模式
-        # 解析 HIERARCHY
+        mode = ""  # Switch between HIERARCHY and MOTION modes
+        # Parse HIERARCHY
         while i < len(lines):
             self.line = lines[i].strip()
             if not self.line:
